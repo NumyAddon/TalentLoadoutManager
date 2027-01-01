@@ -43,6 +43,12 @@ function SideBarMixin:OnInitialize()
     local loadoutNameSubText = L["Anything before the first '||' character will not display. This allows you to sort loadouts by adding a prefix."];
 
     local moduleName = self.name;
+    local function hidePopup(editBox)
+        editBox:GetParent():Hide();
+    end
+    local function acceptPopup(editBox)
+        editBox:GetParent():GetButtons()[1]:Click();
+    end
     self.renameDialogName = moduleName .. "_RenameLoadout";
     StaticPopupDialogs[self.renameDialogName] = {
         text = NORMAL_FONT_COLOR:WrapTextInColorCode(L["Rename loadout (%s)"]) .. "\n" .. loadoutNameSubText,
@@ -56,13 +62,9 @@ function SideBarMixin:OnInitialize()
             local editBox = dialog:GetEditBox();
             editBox:SetText(data.name);
             editBox:HighlightText();
-            editBox:SetScript("OnEscapePressed", function()
-                dialog:Hide();
-            end);
-            editBox:SetScript("OnEnterPressed", function()
-                dialog:GetButtons()[1]:Click();
-            end);
         end,
+        EditBoxOnEnterPressed = acceptPopup,
+        EditBoxOnEscapePressed = hidePopup,
         --- @param dialog StaticPopupTemplate
         --- @param data TLM_SideBarLoadoutInfo
         OnAccept = function(dialog, data)
@@ -92,17 +94,8 @@ function SideBarMixin:OnInitialize()
         button1 = OKAY,
         button2 = CANCEL,
         hasEditBox = true,
-        --- @param dialog StaticPopupTemplate
-        OnShow = function(dialog)
-            --- @type StaticPopupTemplate_EditBox
-            local editBox = dialog:GetEditBox();
-            editBox:SetScript("OnEscapePressed", function()
-                dialog:Hide();
-            end);
-            editBox:SetScript("OnEnterPressed", function()
-                dialog:GetButtons()[1]:Click();
-            end);
-        end,
+        EditBoxOnEnterPressed = acceptPopup,
+        EditBoxOnEscapePressed = hidePopup,
         --- @param dialog StaticPopupTemplate
         OnAccept = function(dialog)
             local name = dialog:GetEditBox():GetText();
@@ -183,22 +176,20 @@ function SideBarMixin:OnInitialize()
         --- @param dialog StaticPopupTemplate
         --- @param data string
         OnShow = function(dialog, data)
-            local function HidePopup()
-                dialog:Hide();
-            end
             --- @type StaticPopupTemplate_EditBox
             local editBox = dialog:GetEditBox();
-            editBox:SetScript("OnEscapePressed", HidePopup);
-            editBox:SetScript("OnEnterPressed", HidePopup);
             editBox:SetScript("OnKeyUp", function(_, key)
-                if IsControlKeyDown() and (key == 'C' or key == 'X') then
-                    HidePopup();
+                AutoCompleteEditBox_OnKeyUp(editBox, key);
+                if (dialog.which == self.copyDialogName) and IsControlKeyDown() and ((key == 'C') or (key == 'X')) then
+                    dialog:Hide();
                 end
             end);
             editBox:SetMaxLetters(0);
             editBox:SetText(data);
             editBox:HighlightText();
         end,
+        EditBoxOnEnterPressed = hidePopup,
+        EditBoxOnEscapePressed = hidePopup,
         hasEditBox = true,
         editBoxWidth = 240,
         timeout = 0,
